@@ -2,7 +2,7 @@
 """Cutest Dog Picture Showdown - procedural golden puppy portrait.
 
 Draws one cute puppy portrait, 100% self-contained: no network, no external
-files, no fonts, no text. Pure PIL + numpy procedural drawing.
+files, no fonts, no text. Pure PIL procedural drawing.
 Writes /output/entry.png (1024x1024, PNG, under 1 MiB).
 """
 
@@ -10,7 +10,6 @@ import math
 import os
 import random
 
-import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 W = H = 1024
@@ -24,13 +23,14 @@ def lerp(a, b, t):
 
 
 def vertical_gradient(w, h, top, bottom):
-    """Smooth vertical RGB gradient via numpy."""
-    t = np.linspace(0.0, 1.0, h, dtype=np.float32)[:, None, None]
-    top_a = np.array(top, dtype=np.float32)
-    bot_a = np.array(bottom, dtype=np.float32)
-    arr = top_a + (bot_a - top_a) * t
-    arr = np.repeat(arr, w, axis=1)
-    return Image.fromarray(arr.astype(np.uint8), "RGB")
+    """Smooth vertical RGB gradient, pure PIL (no numpy): one horizontal
+    line per row, colour lerped from top to bottom (t = y / (h - 1))."""
+    img = Image.new("RGB", (w, h))
+    d = ImageDraw.Draw(img)
+    for y in range(h):
+        t = y / (h - 1) if h > 1 else 0.0
+        d.line([(0, y), (w - 1, y)], fill=lerp(top, bottom, t))
+    return img
 
 
 def soft_blob(size, box, color, blur):
@@ -342,7 +342,7 @@ def make_dog():
     md.polygon(head_points(cx, cy), fill=255)
     strokes = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     sd2 = ImageDraw.Draw(strokes)
-    base = np.array([214, 160, 92], dtype=float)
+    base = (214, 160, 92)
     for _ in range(1700):
         x = rng.uniform(cx - 262, cx + 262)
         y = rng.uniform(cy - 246, cy + 246)
